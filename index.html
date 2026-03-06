@@ -1,0 +1,2200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DISSOLVE.EXE // a place between signals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --bg-void: #08060f;
+    --bg-deep: #0f0a1a;
+    --bg-surface: #16102a;
+    --bg-panel: rgba(18, 12, 32, 0.88);
+    --bg-glass: rgba(30, 18, 55, 0.6);
+    --accent-lavender: #c9b8f0;
+    --accent-peach: #f5c5a3;
+    --accent-mint: #a8dfc8;
+    --accent-rose: #e8b4cc;
+    --accent-butter: #f0e0a8;
+    --neon-hot: #ff6b9d;
+    --neon-cyan: #67e8f9;
+    --neon-lime: #a8ff78;
+    --neon-purple: #d8b4fe;
+    --neon-coral: #ff8c69;
+    --text-primary: #e8dff5;
+    --text-muted: #9985b8;
+    --text-dim: #5a4a72;
+    --border-soft: rgba(200, 180, 240, 0.15);
+    --border-glow: rgba(200, 180, 240, 0.35);
+    --shadow-purple: 0 0 20px rgba(180, 140, 255, 0.15);
+    --shadow-hot: 0 0 15px rgba(255, 107, 157, 0.3);
+    --font-display: 'Press Start 2P', monospace;
+    --font-mono: 'VT323', monospace;
+    --font-body: 'Courier Prime', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-void);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='4' fill='none' stroke='%23c9b8f0' stroke-width='1.5'/%3E%3Ccircle cx='10' cy='10' r='1.5' fill='%23ff6b9d'/%3E%3C/svg%3E"), crosshair;
+  }
+
+  /* ============ BACKGROUND CANVAS ============ */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ============ SCANLINES OVERLAY ============ */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+    animation: scanroll 12s linear infinite;
+  }
+  @keyframes scanroll {
+    from { background-position: 0 0; }
+    to { background-position: 0 100px; }
+  }
+
+  /* ============ GRAIN OVERLAY ============ */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    opacity: 0.025;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* ============ WRAPPER ============ */
+  #wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 12px;
+  }
+
+  /* ============ HEADER ============ */
+  #site-header {
+    position: relative;
+    padding: 28px 0 0;
+    text-align: center;
+  }
+
+  .header-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--text-muted);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    animation: flicker-slow 8s infinite;
+  }
+
+  .site-title {
+    font-family: var(--font-display);
+    font-size: clamp(22px, 4vw, 38px);
+    line-height: 1.4;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, var(--accent-lavender), var(--neon-hot), var(--accent-peach), var(--accent-mint));
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gradient-shift 8s ease infinite;
+    text-shadow: none;
+    position: relative;
+  }
+
+  .site-title::after {
+    content: 'DISSOLVE.EXE';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent-lavender), var(--neon-hot));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: blur(8px);
+    opacity: 0.4;
+    animation: title-glitch 6s infinite;
+    pointer-events: none;
+  }
+
+  .site-subtitle {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--accent-peach);
+    margin-top: 6px;
+    opacity: 0.75;
+    letter-spacing: 3px;
+  }
+
+  @keyframes gradient-shift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  @keyframes flicker-slow {
+    0%,95%,100% { opacity: 1; }
+    96% { opacity: 0.4; }
+    97% { opacity: 1; }
+    98% { opacity: 0.2; }
+  }
+  @keyframes title-glitch {
+    0%,90%,100% { transform: translate(0,0); opacity: 0.4; }
+    91% { transform: translate(-2px, 1px); opacity: 0.6; }
+    92% { transform: translate(2px, -1px); opacity: 0.2; }
+    93% { transform: translate(0,0); opacity: 0.4; }
+  }
+
+  /* ============ MARQUEE STRIP ============ */
+  .marquee-strip {
+    width: 100%;
+    overflow: hidden;
+    border-top: 1px solid var(--border-soft);
+    border-bottom: 1px solid var(--border-soft);
+    padding: 6px 0;
+    margin: 14px 0 0;
+    background: rgba(200, 180, 255, 0.03);
+    position: relative;
+  }
+  .marquee-strip::before,
+  .marquee-strip::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 60px;
+    z-index: 2;
+  }
+  .marquee-strip::before { left: 0; background: linear-gradient(to right, var(--bg-void), transparent); }
+  .marquee-strip::after { right: 0; background: linear-gradient(to left, var(--bg-void), transparent); }
+
+  .marquee-inner {
+    display: flex;
+    gap: 0;
+    width: max-content;
+    animation: marquee-scroll 28s linear infinite;
+  }
+  .marquee-inner span {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--text-muted);
+    padding: 0 24px;
+    white-space: nowrap;
+    letter-spacing: 2px;
+  }
+  .marquee-inner span.hot { color: var(--neon-hot); }
+  .marquee-inner span.cyan { color: var(--neon-cyan); }
+  .marquee-inner span.mint { color: var(--accent-mint); }
+  @keyframes marquee-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ============ HEADER DIVIDER (Three.js canvas) ============ */
+  .divider-widget {
+    width: 100%;
+    height: 72px;
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+  }
+  .divider-widget canvas {
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+  }
+  .divider-label {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* ============ NAV TABS ============ */
+  .nav-tabs-bar {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    padding: 12px 0 0;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    font-family: var(--font-display);
+    font-size: 8px;
+    padding: 8px 14px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .tab-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--accent-lavender), var(--neon-hot));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .tab-btn span { position: relative; z-index: 1; }
+  .tab-btn:hover { border-color: var(--border-glow); color: var(--text-primary); }
+  .tab-btn:hover::before { opacity: 0.12; }
+  .tab-btn.active {
+    border-color: var(--accent-lavender);
+    color: var(--accent-lavender);
+    background: rgba(201, 184, 240, 0.08);
+    box-shadow: 0 0 12px rgba(201, 184, 240, 0.2), inset 0 1px 0 rgba(201, 184, 240, 0.2);
+  }
+  .tab-btn.active::before { opacity: 0.06; }
+
+  /* ============ LAYOUT ============ */
+  .page-layout {
+    display: grid;
+    grid-template-columns: 210px 1fr 185px;
+    gap: 14px;
+    padding: 14px 0 40px;
+    align-items: start;
+  }
+
+  /* ============ SIDEBAR LEFT ============ */
+  .sidebar-left {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: sticky;
+    top: 14px;
+  }
+
+  /* ============ SIDEBAR RIGHT ============ */
+  .sidebar-right {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    position: sticky;
+    top: 14px;
+  }
+
+  /* ============ PANEL CARD ============ */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    padding: 14px;
+    position: relative;
+    backdrop-filter: blur(8px);
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .panel:hover {
+    border-color: var(--border-glow);
+    box-shadow: var(--shadow-purple);
+  }
+  .panel::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-lavender), transparent);
+    opacity: 0.5;
+  }
+
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 7px;
+    color: var(--accent-lavender);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  /* ============ PROFILE AVATAR ============ */
+  .avatar-wrap {
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--border-soft);
+    overflow: hidden;
+    position: relative;
+    margin-bottom: 10px;
+  }
+  .avatar-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(201,184,240,0.15) 0%, transparent 60%, rgba(255,107,157,0.1) 100%);
+    pointer-events: none;
+  }
+  .avatar-inner {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(160deg, #1a0f2e 0%, #0f1a2e 50%, #1a0a1e 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .avatar-placeholder {
+    font-family: var(--font-display);
+    font-size: 7px;
+    color: var(--text-dim);
+    text-align: center;
+    line-height: 2.2;
+    letter-spacing: 1px;
+  }
+  .avatar-scanline {
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    background: rgba(201, 184, 240, 0.15);
+    top: 0;
+    animation: avatar-scan 3s linear infinite;
+  }
+  @keyframes avatar-scan {
+    from { top: 0%; }
+    to { top: 100%; }
+  }
+
+  .status-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-mint);
+    box-shadow: 0 0 8px var(--accent-mint);
+    animation: pulse-dot 2s ease infinite;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity: 1; box-shadow: 0 0 8px var(--accent-mint); }
+    50% { opacity: 0.5; box-shadow: 0 0 3px var(--accent-mint); }
+  }
+
+  .profile-handle {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--accent-peach);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .profile-bio {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+    font-style: italic;
+  }
+
+  /* ============ NAV LIST ============ */
+  .nav-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .nav-list a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 17px;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    transition: all 0.18s;
+    letter-spacing: 1px;
+    position: relative;
+  }
+  .nav-list a .nav-arrow {
+    opacity: 0;
+    transform: translateX(-4px);
+    transition: all 0.18s;
+    color: var(--neon-hot);
+    font-size: 14px;
+  }
+  .nav-list a:hover {
+    color: var(--text-primary);
+    border-color: var(--border-soft);
+    background: rgba(201, 184, 240, 0.05);
+    padding-left: 14px;
+  }
+  .nav-list a:hover .nav-arrow { opacity: 1; transform: translateX(0); }
+
+  /* ============ BADGES ============ */
+  .badges-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+  .badge {
+    height: 28px;
+    border: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-display);
+    font-size: 5px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(255,255,255,0.02);
+    position: relative;
+    overflow: hidden;
+  }
+  .badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .badge:hover { color: var(--text-primary); border-color: var(--border-glow); }
+  .badge:hover::before { opacity: 1; }
+  .badge.b1::before { background: linear-gradient(135deg, rgba(201,184,240,0.2), rgba(255,107,157,0.15)); }
+  .badge.b2::before { background: linear-gradient(135deg, rgba(168,223,200,0.2), rgba(103,232,249,0.15)); }
+  .badge.b3::before { background: linear-gradient(135deg, rgba(240,224,168,0.2), rgba(255,140,105,0.15)); }
+  .badge.b4::before { background: linear-gradient(135deg, rgba(232,180,204,0.2), rgba(216,180,254,0.15)); }
+
+  /* ============ NOW PLAYING ============ */
+  .now-playing {
+    border-left: 2px solid var(--neon-hot);
+    padding-left: 10px;
+  }
+  .np-title {
+    font-family: var(--font-display);
+    font-size: 6px;
+    color: var(--neon-hot);
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+    animation: flicker-slow 5s infinite;
+  }
+  .np-track {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    color: var(--accent-peach);
+    line-height: 1.3;
+  }
+  .np-artist {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .np-bar {
+    margin-top: 8px;
+    height: 3px;
+    background: rgba(255,255,255,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+  .np-progress {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 60%;
+    background: linear-gradient(90deg, var(--neon-hot), var(--accent-lavender));
+    animation: np-play 12s linear infinite;
+  }
+  @keyframes np-play {
+    from { width: 0%; }
+    to { width: 100%; }
+  }
+
+  /* ============ TAG CLOUD ============ */
+  .tag-cloud { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    border: 1px solid var(--border-soft);
+    padding: 2px 7px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.18s;
+    display: inline-block;
+  }
+  .tag:hover { color: var(--accent-lavender); border-color: var(--accent-lavender); background: rgba(201,184,240,0.06); }
+
+  /* ============ WEBRING ============ */
+  .webring {
+    font-family: var(--font-display);
+    font-size: 5.5px;
+    text-align: center;
+    border: 1px dashed var(--border-soft);
+    padding: 8px;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+  }
+  .webring a {
+    color: var(--accent-lavender);
+    text-decoration: none;
+    display: block;
+    margin-top: 6px;
+    transition: color 0.2s;
+  }
+  .webring a:hover { color: var(--neon-hot); }
+  .webring-nav {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    gap: 4px;
+  }
+  .webring-nav a {
+    margin: 0;
+    padding: 4px 6px;
+    border: 1px solid var(--border-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    transition: all 0.2s;
+  }
+  .webring-nav a:hover { border-color: var(--border-glow); background: rgba(201,184,240,0.06); }
+
+  /* ============ VISIT COUNTER ============ */
+  .visit-counter {
+    font-family: var(--font-display);
+    font-size: 7px;
+    text-align: center;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+  .counter-digits {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    color: var(--accent-lavender);
+    display: block;
+    margin: 6px 0 4px;
+    text-shadow: 0 0 10px rgba(201,184,240,0.4);
+    animation: digit-flicker 6s infinite;
+  }
+  @keyframes digit-flicker {
+    0%,97%,100% { opacity: 1; }
+    98% { opacity: 0.6; }
+  }
+
+  /* ============ MAIN CONTENT ============ */
+  .main-content { min-width: 0; }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ============ BODY DIVIDER ============ */
+  .body-divider {
+    margin: 18px 0;
+  }
+
+  /* ============ BLOG POST CARD ============ */
+  .post-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .post-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    padding: 16px;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+  }
+  .post-card::after {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(180deg, var(--accent-lavender), var(--neon-hot));
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  .post-card:hover { border-color: var(--border-glow); box-shadow: var(--shadow-purple); transform: translateX(3px); }
+  .post-card:hover::after { opacity: 1; }
+
+  .post-meta {
+    font-family: var(--font-display);
+    font-size: 6px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .post-meta span { color: var(--accent-lavender); margin-left: 10px; }
+
+  .post-title {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    color: var(--accent-peach);
+    margin-bottom: 6px;
+    line-height: 1.2;
+    transition: color 0.2s;
+  }
+  .post-card:hover .post-title { color: var(--accent-lavender); }
+
+  .post-excerpt {
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.65;
+    font-style: italic;
+  }
+
+  .post-tags { margin-top: 10px; display: flex; gap: 5px; flex-wrap: wrap; }
+
+  /* ============ ART GRID ============ */
+  .art-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .art-cell {
+    aspect-ratio: 1;
+    border: 1px solid var(--border-soft);
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .art-cell:hover { border-color: var(--border-glow); box-shadow: var(--shadow-hot); }
+  .art-cell:hover .art-overlay { opacity: 1; }
+  .art-cell:hover .art-inner { transform: scale(1.05); }
+
+  .art-inner {
+    width: 100%; height: 100%;
+    transition: transform 0.4s ease;
+  }
+
+  .art-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8,6,15,0.75);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.25s;
+    padding: 12px;
+    text-align: center;
+  }
+  .art-overlay-title {
+    font-family: var(--font-display);
+    font-size: 6.5px;
+    color: var(--accent-lavender);
+    letter-spacing: 2px;
+    margin-bottom: 5px;
+  }
+  .art-overlay-sub {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  /* unique art cell gradients */
+  .art-a1 { background: linear-gradient(135deg, #1a0a2e 0%, #2d1040 50%, #0a1a2e 100%); }
+  .art-a1::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 30% 40%, rgba(201,184,240,0.25) 0%, transparent 60%); }
+  .art-a2 { background: linear-gradient(160deg, #0a1a10 0%, #102a1a 60%, #1a0a14 100%); }
+  .art-a2::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 70% 60%, rgba(168,223,200,0.2) 0%, transparent 55%); }
+  .art-a3 { background: linear-gradient(120deg, #2a0a1a 0%, #1a1000 60%, #200818 100%); }
+  .art-a3::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, rgba(245,197,163,0.25) 0%, transparent 55%); }
+  .art-a4 { background: linear-gradient(200deg, #08101a 0%, #0a0820 60%, #180a1a 100%); }
+  .art-a4::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 60% 70%, rgba(103,232,249,0.15) 0%, transparent 55%); }
+  .art-a5 { background: linear-gradient(145deg, #1a0820 0%, #08181a 60%, #1a1208 100%); }
+  .art-a5::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 50%, rgba(255,107,157,0.2) 0%, transparent 55%); }
+  .art-a6 { background: linear-gradient(165deg, #0a1408 0%, #18081a 60%, #0a0818 100%); }
+  .art-a6::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, rgba(216,180,254,0.18) 0%, transparent 55%); }
+
+  .art-shape {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  /* ============ HOME SECTION ============ */
+  .home-hero {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    padding: 28px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+  }
+  .home-hero::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 20%; right: 20%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-lavender), transparent);
+  }
+  .hero-kicker {
+    font-family: var(--font-display);
+    font-size: 6px;
+    color: var(--text-dim);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .hero-h1 {
+    font-family: var(--font-mono);
+    font-size: 32px;
+    color: var(--text-primary);
+    line-height: 1.2;
+    margin-bottom: 14px;
+  }
+  .hero-h1 em {
+    font-style: normal;
+    color: var(--accent-peach);
+  }
+  .hero-body {
+    font-size: 15px;
+    color: var(--text-muted);
+    line-height: 1.8;
+    max-width: 580px;
+  }
+  .hero-body a {
+    color: var(--accent-lavender);
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(201,184,240,0.4);
+    transition: all 0.2s;
+  }
+  .hero-body a:hover { color: var(--neon-hot); border-bottom-color: var(--neon-hot); }
+
+  .hero-deco {
+    position: absolute;
+    right: 28px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-display);
+    font-size: 80px;
+    color: rgba(201,184,240,0.04);
+    letter-spacing: -4px;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  /* ============ RECENT POSTS (sidebar-right) ============ */
+  .recent-list { display: flex; flex-direction: column; gap: 8px; }
+  .recent-item {
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .recent-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .recent-item a {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    display: block;
+    line-height: 1.3;
+    transition: color 0.2s;
+  }
+  .recent-item a:hover { color: var(--accent-peach); }
+  .recent-item .rdate {
+    font-family: var(--font-display);
+    font-size: 5.5px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-top: 3px;
+  }
+
+  /* ============ ABOUT TAB ============ */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .about-block {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    padding: 18px;
+    backdrop-filter: blur(6px);
+    transition: border-color 0.3s;
+  }
+  .about-block:hover { border-color: var(--border-glow); }
+  .about-block-title {
+    font-family: var(--font-display);
+    font-size: 7px;
+    color: var(--accent-lavender);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .about-block p {
+    font-size: 14px;
+    color: var(--text-muted);
+    line-height: 1.75;
+  }
+  .about-block.span-2 { grid-column: span 2; }
+
+  .interests-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .interests-list li {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    color: var(--text-muted);
+    padding-left: 14px;
+    position: relative;
+  }
+  .interests-list li::before {
+    content: '//';
+    position: absolute;
+    left: 0;
+    color: var(--text-dim);
+    font-size: 12px;
+  }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-cell {
+    text-align: center;
+    padding: 10px 6px;
+    border: 1px solid var(--border-soft);
+    background: rgba(255,255,255,0.02);
+  }
+  .stat-num {
+    font-family: var(--font-mono);
+    font-size: 26px;
+    color: var(--accent-peach);
+    display: block;
+  }
+  .stat-label {
+    font-family: var(--font-display);
+    font-size: 5.5px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  /* ============ TOOLTIP ============ */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-glow);
+    color: var(--text-primary);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    white-space: nowrap;
+    padding: 5px 10px;
+    z-index: 1000;
+    pointer-events: none;
+    box-shadow: var(--shadow-purple);
+    letter-spacing: 1px;
+  }
+  [data-tip]:hover::before {
+    content: '';
+    position: absolute;
+    bottom: calc(100% + 1px);
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: var(--border-glow);
+    z-index: 1001;
+    pointer-events: none;
+  }
+
+  /* ============ MIXTAPE TAB ============ */
+  .tape-grid { display: flex; flex-direction: column; gap: 8px; }
+  .tape-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .tape-item:hover { border-color: var(--border-glow); padding-left: 20px; }
+  .tape-item::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(201,184,240,0.04), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .tape-item:hover::after { opacity: 1; }
+  .tape-num {
+    font-family: var(--font-display);
+    font-size: 6px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    min-width: 22px;
+    flex-shrink: 0;
+  }
+  .tape-bar {
+    width: 3px;
+    height: 32px;
+    flex-shrink: 0;
+    background: linear-gradient(180deg, var(--accent-lavender), var(--neon-hot));
+    opacity: 0.4;
+    transition: opacity 0.2s;
+  }
+  .tape-item:hover .tape-bar { opacity: 1; }
+  .tape-info { flex: 1; min-width: 0; }
+  .tape-track {
+    font-family: var(--font-mono);
+    font-size: 17px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tape-artist {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+  .tape-duration {
+    font-family: var(--font-display);
+    font-size: 6px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  /* ============ CONTACT TAB ============ */
+  .contact-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .contact-field {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-soft);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: border-color 0.3s;
+  }
+  .contact-field:hover { border-color: var(--border-glow); }
+  .contact-field label {
+    font-family: var(--font-display);
+    font-size: 6px;
+    color: var(--accent-lavender);
+    letter-spacing: 2px;
+  }
+  .contact-field a {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    color: var(--accent-peach);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .contact-field a:hover { color: var(--neon-hot); }
+  .contact-field p {
+    font-family: var(--font-body);
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    font-style: italic;
+  }
+  .contact-field.span-2 { grid-column: span 2; }
+
+  /* ============ FOOTER ============ */
+  #site-footer {
+    border-top: 1px solid var(--border-soft);
+    padding: 20px 0 30px;
+    text-align: center;
+    position: relative;
+  }
+  #site-footer::before {
+    content: '';
+    position: absolute;
+    top: -1px; left: 30%; right: 30%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--neon-hot), transparent);
+  }
+  .footer-text {
+    font-family: var(--font-display);
+    font-size: 6px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    line-height: 2.5;
+  }
+  .footer-text a { color: var(--text-muted); text-decoration: none; transition: color 0.2s; }
+  .footer-text a:hover { color: var(--accent-lavender); }
+
+  /* ============ GLITCH TEXT ============ */
+  .glitch {
+    position: relative;
+    display: inline-block;
+  }
+  .glitch::before, .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .glitch::before {
+    color: var(--neon-cyan);
+    animation: glitch-1 4s infinite;
+    clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+    opacity: 0.7;
+  }
+  .glitch::after {
+    color: var(--neon-hot);
+    animation: glitch-2 4s infinite;
+    clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+    opacity: 0.7;
+  }
+  @keyframes glitch-1 {
+    0%,94%,100% { transform: translate(0); opacity: 0; }
+    95% { transform: translate(-2px, 1px); opacity: 0.7; }
+    97% { transform: translate(1px, -1px); opacity: 0.5; }
+  }
+  @keyframes glitch-2 {
+    0%,94%,100% { transform: translate(0); opacity: 0; }
+    95% { transform: translate(2px, -1px); opacity: 0.7; }
+    97% { transform: translate(-1px, 1px); opacity: 0.5; }
+  }
+
+  /* ============ TYPEWRITER ============ */
+  .typewriter {
+    overflow: hidden;
+    white-space: nowrap;
+    animation: type-out 3.5s steps(40) 0.5s both;
+    border-right: 2px solid var(--neon-hot);
+    animation: type-out 3.5s steps(40) 0.5s forwards, cursor-blink 0.8s step-end infinite;
+  }
+  @keyframes type-out {
+    from { max-width: 0; border-right-color: var(--neon-hot); }
+    to { max-width: 100%; border-right-color: transparent; }
+  }
+  @keyframes cursor-blink {
+    50% { border-right-color: transparent; }
+  }
+
+  /* ============ SECTION HEADER ============ */
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .section-head h2 {
+    font-family: var(--font-display);
+    font-size: 8px;
+    color: var(--accent-lavender);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+  .section-head .line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border-soft), transparent);
+  }
+  .section-head .count {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    color: var(--text-dim);
+  }
+
+  /* ============ HOVER FLOAT ============ */
+  .hover-float { transition: transform 0.3s ease; }
+  .hover-float:hover { transform: translateY(-3px); }
+
+  /* ============ GLOW PULSE ============ */
+  .glow-pulse {
+    animation: glow-anim 3s ease infinite;
+  }
+  @keyframes glow-anim {
+    0%,100% { text-shadow: 0 0 8px rgba(201,184,240,0.4); }
+    50% { text-shadow: 0 0 18px rgba(201,184,240,0.8), 0 0 30px rgba(255,107,157,0.3); }
+  }
+
+  /* ============ SCROLLBAR ============ */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg-void); }
+  ::-webkit-scrollbar-thumb { background: var(--text-dim); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--accent-lavender); }
+
+  /* ============ SELECTION ============ */
+  ::selection { background: rgba(201,184,240,0.25); color: var(--text-primary); }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width: 900px) {
+    .page-layout { grid-template-columns: 1fr; }
+    .sidebar-left, .sidebar-right { position: static; }
+    .about-grid { grid-template-columns: 1fr; }
+    .about-block.span-2 { grid-column: span 1; }
+    .art-grid { grid-template-columns: repeat(2, 1fr); }
+    .contact-layout { grid-template-columns: 1fr; }
+    .contact-field.span-2 { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- THREE.JS BACKGROUND -->
+<canvas id="bg-canvas"></canvas>
+
+<div id="wrapper">
+
+  <!-- HEADER -->
+  <header id="site-header">
+    <div class="header-eyebrow">signal lost at 3:47 AM // transmission ongoing</div>
+    <h1 class="site-title glitch" data-text="DISSOLVE.EXE">DISSOLVE.EXE</h1>
+    <div class="site-subtitle">// a place between signals //</div>
+
+    <!-- MARQUEE -->
+    <div class="marquee-strip" style="margin-top:14px;">
+      <div class="marquee-inner">
+        <span class="hot">STILL HERE</span>
+        <span>&#9671;</span>
+        <span class="cyan">ART / MUSIC / WORDS</span>
+        <span>&#9671;</span>
+        <span>best viewed in the dark</span>
+        <span>&#9671;</span>
+        <span class="mint">signal quality: marginal</span>
+        <span>&#9671;</span>
+        <span>v3.2.1 // last updated: 2025</span>
+        <span>&#9671;</span>
+        <span class="hot">no adblock guilt here</span>
+        <span>&#9671;</span>
+        <span>made with: caffeine + static</span>
+        <span>&#9671;</span>
+        <span class="cyan">STILL HERE</span>
+        <span>&#9671;</span>
+        <span>ART / MUSIC / WORDS</span>
+        <span>&#9671;</span>
+        <span>best viewed in the dark</span>
+        <span>&#9671;</span>
+        <span class="mint">signal quality: marginal</span>
+        <span>&#9671;</span>
+        <span>v3.2.1 // last updated: 2025</span>
+        <span>&#9671;</span>
+        <span>no adblock guilt here</span>
+        <span>&#9671;</span>
+        <span class="hot">made with: caffeine + static</span>
+        <span>&#9671;</span>
+      </div>
+    </div>
+
+    <!-- HEADER DIVIDER PARTICLE WIDGET -->
+    <div class="divider-widget" id="header-divider">
+      <div class="divider-label">-- ENTER --</div>
+    </div>
+
+    <!-- NAV TABS -->
+    <nav class="nav-tabs-bar">
+      <button class="tab-btn active" onclick="switchTab('home')" data-tip="Main feed"><span>HOME</span></button>
+      <button class="tab-btn" onclick="switchTab('about')" data-tip="Who is this person"><span>ABOUT</span></button>
+      <button class="tab-btn" onclick="switchTab('blog')" data-tip="Written transmissions"><span>BLOG</span></button>
+      <button class="tab-btn" onclick="switchTab('art')" data-tip="Visual work"><span>ART</span></button>
+      <button class="tab-btn" onclick="switchTab('mixtape')" data-tip="Current listening"><span>MIXTAPE</span></button>
+      <button class="tab-btn" onclick="switchTab('contact')" data-tip="Find me elsewhere"><span>CONTACT</span></button>
+    </nav>
+  </header>
+
+  <!-- MAIN PAGE LAYOUT -->
+  <div class="page-layout">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar-left">
+
+      <!-- PROFILE PANEL -->
+      <div class="panel">
+        <div class="avatar-wrap">
+          <div class="avatar-inner">
+            <div class="avatar-scanline"></div>
+            <div class="avatar-placeholder">
+              SIGNAL<br>NOT<br>FOUND<br>// 404 //
+            </div>
+          </div>
+        </div>
+        <span class="profile-handle glow-pulse">@dissolve</span>
+        <p class="profile-bio" style="margin-top:5px">"existing between frequencies. making things in the static."</p>
+        <div style="margin-top:10px; font-family: var(--font-display); font-size: 5.5px; letter-spacing: 2px; color: var(--text-dim);">
+          <span class="status-dot"></span>online // somewhere
+        </div>
+      </div>
+
+      <!-- NAVIGATION -->
+      <div class="panel">
+        <div class="panel-title">NAVIGATION</div>
+        <ul class="nav-list">
+          <li><a href="#home" onclick="switchTab('home')" data-tip="Start here"><span class="nav-arrow">></span> HOME</a></li>
+          <li><a href="#about" onclick="switchTab('about')" data-tip="The biography"><span class="nav-arrow">></span> ABOUT</a></li>
+          <li><a href="#blog" onclick="switchTab('blog')" data-tip="Text transmissions"><span class="nav-arrow">></span> BLOG</a></li>
+          <li><a href="#art" onclick="switchTab('art')" data-tip="Visual archive"><span class="nav-arrow">></span> ART</a></li>
+          <li><a href="#mixtape" onclick="switchTab('mixtape')" data-tip="Sound archive"><span class="nav-arrow">></span> MIXTAPE</a></li>
+          <li><a href="#contact" onclick="switchTab('contact')" data-tip="Communication channels"><span class="nav-arrow">></span> CONTACT</a></li>
+        </ul>
+      </div>
+
+      <!-- BADGES -->
+      <div class="panel hover-float">
+        <div class="panel-title">AFFILIATES & RINGS</div>
+        <div class="badges-grid">
+          <div class="badge b1" data-tip="Neocities member" onclick="switchTab('about')"><span>NEOCITIES</span></div>
+          <div class="badge b2" data-tip="Open web supporter" onclick="switchTab('about')"><span>OPEN WEB</span></div>
+          <div class="badge b3" data-tip="No trackers" onclick="switchTab('contact')"><span>NO TRACK</span></div>
+          <div class="badge b4" data-tip="Made by hand" onclick="switchTab('about')"><span>HANDMADE</span></div>
+        </div>
+      </div>
+
+      <!-- WEBRING -->
+      <div class="panel">
+        <div class="panel-title">WEBRING</div>
+        <div class="webring">
+          SIGNAL DRIFTERS RING
+          <a href="#blog" onclick="switchTab('blog')">// member since 2023 //</a>
+          <div class="webring-nav">
+            <a href="#home" onclick="switchTab('home')" data-tip="Previous site">&lt; PREV</a>
+            <a href="#about" onclick="switchTab('about')" data-tip="Ring index">INDEX</a>
+            <a href="#blog" onclick="switchTab('blog')" data-tip="Next site">NEXT &gt;</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- VISIT COUNTER -->
+      <div class="panel">
+        <div class="visit-counter">
+          VISITORS
+          <span class="counter-digits" id="visit-count">007432</span>
+          SINCE 2023
+        </div>
+      </div>
+
+      <!-- NOW PLAYING (left sidebar) -->
+      <div class="panel">
+        <div class="now-playing">
+          <div class="np-title">NOW PLAYING</div>
+          <div class="np-track">Pale Shelter</div>
+          <div class="np-artist">Tears for Fears</div>
+          <div class="np-bar"><div class="np-progress"></div></div>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content" id="main">
+
+      <!-- HOME TAB -->
+      <section id="tab-home" class="tab-panel active">
+        <div class="home-hero">
+          <div class="hero-kicker">LATEST TRANSMISSION // 2025</div>
+          <h2 class="hero-h1"><em>signal found.</em><br>welcome to the drift.</h2>
+          <p class="hero-body">
+            This is a place I built to hold things. Art, sound, fragments of writing —
+            things that don't have anywhere else to live. If you found it, you probably
+            already know what kind of site this is. <a href="#about" onclick="switchTab('about')">Read the about page</a>
+            if you want context, or just
+            <a href="#art" onclick="switchTab('art')">look at the art</a> and figure it out yourself.
+            <br><br>
+            Slow site. Heavy textures. Best experienced at 2am with something
+            <a href="#mixtape" onclick="switchTab('mixtape')">from the mixtape</a> playing in the background.
+          </p>
+          <div class="hero-deco">000</div>
+        </div>
+
+        <!-- BODY DIVIDER WIDGET -->
+        <div class="body-divider divider-widget" id="body-divider">
+          <div class="divider-label">-- RECENT --</div>
+        </div>
+
+        <div class="section-head" style="margin-top:14px;">
+          <h2>LATEST POSTS</h2>
+          <div class="line"></div>
+          <span class="count">[3 of 18]</span>
+        </div>
+
+        <div class="post-list">
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.04.11 <span>ESSAY</span></div>
+            <div class="post-title">the color of noise at 3am: on insomnia and signal theory</div>
+            <p class="post-excerpt">There's a specific frequency the world reaches when everyone else is asleep. Not quiet — quiet implies the absence of something. This is the presence of a different something, a lower register that the daytime covers up like furniture over carpet stains...</p>
+            <div class="post-tags">
+              <span class="tag">insomnia</span>
+              <span class="tag">sound</span>
+              <span class="tag">essay</span>
+            </div>
+          </article>
+
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.03.28 <span>ART NOTE</span></div>
+            <div class="post-title">working with limitations: why i only use three colors now</div>
+            <p class="post-excerpt">Someone asked why my recent work looks like a bruise. I said that wasn't wrong. Constraint is its own kind of engine — cutting the palette to lavender, peach, and void-black forced every decision to mean something or be deleted...</p>
+            <div class="post-tags">
+              <span class="tag">process</span>
+              <span class="tag">color</span>
+              <span class="tag">constraints</span>
+            </div>
+          </article>
+
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.03.02 <span>MUSIC</span></div>
+            <div class="post-title">a short guide to the music that sounds like it's already ending</div>
+            <p class="post-excerpt">Downtempo does something to time. It makes the present tense feel retrospective, like you're already remembering it while it's still happening. This is a list of records that do exactly that...</p>
+            <div class="post-tags">
+              <span class="tag">music</span>
+              <span class="tag">downtempo</span>
+              <span class="tag">list</span>
+            </div>
+          </article>
+        </div>
+
+        <div style="text-align:right; margin-top:10px;">
+          <a href="#blog" onclick="switchTab('blog')" class="tag" style="font-size:14px; padding: 5px 14px;">VIEW ALL POSTS &gt;</a>
+        </div>
+      </section>
+
+      <!-- ABOUT TAB -->
+      <section id="tab-about" class="tab-panel">
+        <div class="section-head">
+          <h2>ABOUT</h2>
+          <div class="line"></div>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-block span-2">
+            <div class="about-block-title">BIO // THE SHORT VERSION</div>
+            <p>
+              My name doesn't matter as much as what I make. I've been on the internet
+              since before it got comfortable, and I keep coming back to these handmade
+              pages because I think there's something here that bigger platforms can't
+              replicate: the feeling that a person built this, alone, at a desk, at a
+              strange hour, for no commercial reason whatsoever.
+              <br><br>
+              I make visual work, write essays and fragments, and put together playlists
+              that I think of as extended moods rather than song collections. This site
+              is the archive. Not everything gets published. But the things that do have
+              been held for long enough.
+            </p>
+          </div>
+
+          <div class="about-block">
+            <div class="about-block-title">CURRENTLY INTO</div>
+            <ul class="interests-list">
+              <li>slowcore + post-rock</li>
+              <li>color field painting</li>
+              <li>late-night FM signal drift</li>
+              <li>handmade zines</li>
+              <li>garfield lore (unironically)</li>
+              <li>signal-to-noise ratio as metaphor</li>
+              <li>old internet artifacts</li>
+            </ul>
+          </div>
+
+          <div class="about-block">
+            <div class="about-block-title">TOOLS // MAKING THINGS WITH</div>
+            <ul class="interests-list">
+              <li>a 2005 sketchbook i found</li>
+              <li>Procreate + a cracked screen</li>
+              <li>VSCode, hand-edited HTML</li>
+              <li>Ableton at 60% volume</li>
+              <li>Courier New, always</li>
+              <li>film camera, expired stock</li>
+              <li>this website</li>
+            </ul>
+          </div>
+
+          <div class="about-block span-2">
+            <div class="about-block-title">SITE STATS</div>
+            <div class="stat-grid">
+              <div class="stat-cell" data-tip="Total pages made">
+                <span class="stat-num">18</span>
+                <span class="stat-label">BLOG POSTS</span>
+              </div>
+              <div class="stat-cell" data-tip="Art pieces archived">
+                <span class="stat-num">44</span>
+                <span class="stat-label">ART PIECES</span>
+              </div>
+              <div class="stat-cell" data-tip="Total mixtape tracks">
+                <span class="stat-num">127</span>
+                <span class="stat-label">MIXTAPE TRACKS</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="about-block span-2">
+            <div class="about-block-title">COLOPHON // HOW THIS SITE WORKS</div>
+            <p>
+              Built in plain HTML, CSS, and JavaScript. Three.js for the background and divider animations.
+              Fonts from Google Fonts: Press Start 2P, VT323, Courier Prime.
+              Hosted on <a href="#contact" onclick="switchTab('contact')" style="color:var(--accent-lavender);text-decoration:none;border-bottom:1px dashed rgba(201,184,240,0.4);">Neocities</a>.
+              No frameworks. No build step. No analytics or tracking.
+              Hand-edited in a text editor. Updated when there is something worth saying.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- BLOG TAB -->
+      <section id="tab-blog" class="tab-panel">
+        <div class="section-head">
+          <h2>BLOG // ALL POSTS</h2>
+          <div class="line"></div>
+          <span class="count">[18 total]</span>
+        </div>
+
+        <div class="post-list">
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.04.11 <span>ESSAY</span></div>
+            <div class="post-title">the color of noise at 3am: on insomnia and signal theory</div>
+            <p class="post-excerpt">There's a specific frequency the world reaches when everyone else is asleep. Not quiet — quiet implies the absence of something. This is the presence of a different something, a lower register that the daytime covers up like furniture over carpet stains...</p>
+            <div class="post-tags"><span class="tag">insomnia</span><span class="tag">sound</span><span class="tag">essay</span></div>
+          </article>
+
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.03.28 <span>ART NOTE</span></div>
+            <div class="post-title">working with limitations: why i only use three colors now</div>
+            <p class="post-excerpt">Someone asked why my recent work looks like a bruise. I said that wasn't wrong. Constraint is its own kind of engine — cutting the palette to lavender, peach, and void-black forced every decision to mean something or be deleted...</p>
+            <div class="post-tags"><span class="tag">process</span><span class="tag">color</span><span class="tag">constraints</span></div>
+          </article>
+
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.03.02 <span>MUSIC</span></div>
+            <div class="post-title">a short guide to the music that sounds like it's already ending</div>
+            <p class="post-excerpt">Downtempo does something to time. It makes the present tense feel retrospective, like you're already remembering it while it's still happening. This is a list of records that do exactly that...</p>
+            <div class="post-tags"><span class="tag">music</span><span class="tag">downtempo</span><span class="tag">list</span></div>
+          </article>
+
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.02.18 <span>FRAGMENT</span></div>
+            <div class="post-title">seven observations about fluorescent light</div>
+            <p class="post-excerpt">The flicker you can see is the slow one. The one doing things to your biology operates at 60hz and below the threshold of perception. Your body notices anyway. Your body always notices...</p>
+            <div class="post-tags"><span class="tag">fragment</span><span class="tag">light</span><span class="tag">observation</span></div>
+          </article>
+
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2025.01.30 <span>PROCESS</span></div>
+            <div class="post-title">how i built this site and why i keep rebuilding it</div>
+            <p class="post-excerpt">Version one was a Blogger template I spent two weeks manually overriding. Every iteration since has been starting over — not because the old one was broken, but because rebuilding forces you to decide what still matters...</p>
+            <div class="post-tags"><span class="tag">web</span><span class="tag">process</span><span class="tag">meta</span></div>
+          </article>
+
+          <article class="post-card hover-float" onclick="switchTab('blog')">
+            <div class="post-meta">2024.12.01 <span>ESSAY</span></div>
+            <div class="post-title">the year that felt like a very slow dissolve</div>
+            <p class="post-excerpt">End of year writing is embarrassing for the same reason eulogies are: you're forced to perform a coherence that the actual experience never had. Still, there are images from this year that keep coming back with a particular sharpness...</p>
+            <div class="post-tags"><span class="tag">year in review</span><span class="tag">essay</span></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ART TAB -->
+      <section id="tab-art" class="tab-panel">
+        <div class="section-head">
+          <h2>ART // VISUAL ARCHIVE</h2>
+          <div class="line"></div>
+          <span class="count">[44 total]</span>
+        </div>
+
+        <div class="art-grid">
+          <div class="art-cell art-a1 hover-float" data-tip="Click to view" onclick="switchTab('art')">
+            <div class="art-inner art-a1">
+              <svg width="100%" height="100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+                <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(201,184,240,0.2)" stroke-width="0.8"/>
+                <circle cx="100" cy="100" r="40" fill="none" stroke="rgba(255,107,157,0.15)" stroke-width="0.6"/>
+                <circle cx="100" cy="100" r="20" fill="rgba(201,184,240,0.05)"/>
+                <line x1="0" y1="100" x2="200" y2="100" stroke="rgba(201,184,240,0.08)" stroke-width="0.5"/>
+                <line x1="100" y1="0" x2="100" y2="200" stroke="rgba(201,184,240,0.08)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="art-overlay">
+              <div class="art-overlay-title">DRIFT NO. 1</div>
+              <div class="art-overlay-sub">digital // 2025</div>
+            </div>
+          </div>
+
+          <div class="art-cell art-a2 hover-float" data-tip="Click to view" onclick="switchTab('art')">
+            <div class="art-inner art-a2">
+              <svg width="100%" height="100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+                <rect x="40" y="40" width="120" height="120" fill="none" stroke="rgba(168,223,200,0.2)" stroke-width="0.8" transform="rotate(15 100 100)"/>
+                <rect x="55" y="55" width="90" height="90" fill="none" stroke="rgba(168,223,200,0.12)" stroke-width="0.6" transform="rotate(30 100 100)"/>
+                <rect x="70" y="70" width="60" height="60" fill="rgba(168,223,200,0.04)" transform="rotate(45 100 100)"/>
+              </svg>
+            </div>
+            <div class="art-overlay">
+              <div class="art-overlay-title">STATIC GARDEN</div>
+              <div class="art-overlay-sub">generative // 2025</div>
+            </div>
+          </div>
+
+          <div class="art-cell art-a3 hover-float" data-tip="Click to view" onclick="switchTab('art')">
+            <div class="art-inner art-a3">
+              <svg width="100%" height="100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+                <polygon points="100,30 170,150 30,150" fill="none" stroke="rgba(245,197,163,0.2)" stroke-width="0.8"/>
+                <polygon points="100,55 148,145 52,145" fill="none" stroke="rgba(245,197,163,0.12)" stroke-width="0.6"/>
+                <polygon points="100,80 126,140 74,140" fill="rgba(245,197,163,0.04)"/>
+              </svg>
+            </div>
+            <div class="art-overlay">
+              <div class="art-overlay-title">SIGNAL THEORY</div>
+              <div class="art-overlay-sub">ink + digital // 2024</div>
+            </div>
+          </div>
+
+          <div class="art-cell art-a4 hover-float" data-tip="Click to view" onclick="switchTab('art')">
+            <div class="art-inner art-a4">
+              <svg width="100%" height="100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+                <path d="M 20,100 Q 60,20 100,100 Q 140,180 180,100" fill="none" stroke="rgba(103,232,249,0.2)" stroke-width="1"/>
+                <path d="M 20,100 Q 60,40 100,100 Q 140,160 180,100" fill="none" stroke="rgba(103,232,249,0.1)" stroke-width="0.6"/>
+                <path d="M 20,100 Q 60,60 100,100 Q 140,140 180,100" fill="none" stroke="rgba(103,232,249,0.06)" stroke-width="0.4"/>
+              </svg>
+            </div>
+            <div class="art-overlay">
+              <div class="art-overlay-title">WAVEFORM 003</div>
+              <div class="art-overlay-sub">generative // 2024</div>
+            </div>
+          </div>
+
+          <div class="art-cell art-a5 hover-float" data-tip="Click to view" onclick="switchTab('art')">
+            <div class="art-inner art-a5">
+              <svg width="100%" height="100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+                <circle cx="70" cy="80" r="45" fill="none" stroke="rgba(255,107,157,0.15)" stroke-width="0.8"/>
+                <circle cx="130" cy="80" r="45" fill="none" stroke="rgba(255,107,157,0.12)" stroke-width="0.6"/>
+                <circle cx="100" cy="130" r="45" fill="none" stroke="rgba(255,107,157,0.1)" stroke-width="0.5"/>
+              </svg>
+            </div>
+            <div class="art-overlay">
+              <div class="art-overlay-title">OVERLAP STUDY</div>
+              <div class="art-overlay-sub">ink // 2024</div>
+            </div>
+          </div>
+
+          <div class="art-cell art-a6 hover-float" data-tip="Click to view" onclick="switchTab('art')">
+            <div class="art-inner art-a6">
+              <svg width="100%" height="100%" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice">
+                <line x1="20" y1="20" x2="180" y2="180" stroke="rgba(216,180,254,0.12)" stroke-width="0.6"/>
+                <line x1="180" y1="20" x2="20" y2="180" stroke="rgba(216,180,254,0.12)" stroke-width="0.6"/>
+                <line x1="20" y1="100" x2="180" y2="100" stroke="rgba(216,180,254,0.08)" stroke-width="0.5"/>
+                <line x1="100" y1="20" x2="100" y2="180" stroke="rgba(216,180,254,0.08)" stroke-width="0.5"/>
+                <rect x="75" y="75" width="50" height="50" fill="rgba(216,180,254,0.06)" stroke="rgba(216,180,254,0.18)" stroke-width="0.7"/>
+              </svg>
+            </div>
+            <div class="art-overlay">
+              <div class="art-overlay-title">GRID MEMORY</div>
+              <div class="art-overlay-sub">digital // 2024</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align:center; margin-top:16px;">
+          <a href="#art" class="tag" style="font-size:14px; padding: 5px 14px;" onclick="switchTab('art')">LOAD MORE // 38 REMAINING</a>
+        </div>
+      </section>
+
+      <!-- MIXTAPE TAB -->
+      <section id="tab-mixtape" class="tab-panel">
+        <div class="section-head">
+          <h2>MIXTAPE // VOL. 7</h2>
+          <div class="line"></div>
+          <span class="count">[current mood]</span>
+        </div>
+
+        <div class="panel" style="margin-bottom:12px;">
+          <p style="font-family:var(--font-body); font-size:14px; color:var(--text-muted); line-height:1.7; font-style:italic;">
+            "this one is for late nights, the kind where it doesn't feel like you're waiting for anything.
+            it's slow on purpose. some of these tracks I've had for a decade and they still land like the first time.
+            others I found last month and they feel like they've always been there."
+          </p>
+        </div>
+
+        <div class="tape-grid">
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">01</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Pale Shelter</div>
+              <div class="tape-artist">Tears for Fears</div>
+            </div>
+            <div class="tape-duration">4:37</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">02</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Fade Into You</div>
+              <div class="tape-artist">Mazzy Star</div>
+            </div>
+            <div class="tape-duration">4:53</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">03</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Six Underground</div>
+              <div class="tape-artist">Sneaker Pimps</div>
+            </div>
+            <div class="tape-duration">4:25</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">04</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Teardrop</div>
+              <div class="tape-artist">Massive Attack</div>
+            </div>
+            <div class="tape-duration">5:29</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">05</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Porcelain</div>
+              <div class="tape-artist">Moby</div>
+            </div>
+            <div class="tape-duration">4:02</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">06</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Unfinished Sympathy</div>
+              <div class="tape-artist">Massive Attack</div>
+            </div>
+            <div class="tape-duration">5:08</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">07</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Everything's Not Lost</div>
+              <div class="tape-artist">Coldplay (Parachutes era)</div>
+            </div>
+            <div class="tape-duration">7:15</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">08</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Intro</div>
+              <div class="tape-artist">The xx</div>
+            </div>
+            <div class="tape-duration">2:07</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">09</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">Roads</div>
+              <div class="tape-artist">Portishead</div>
+            </div>
+            <div class="tape-duration">5:02</div>
+          </div>
+          <div class="tape-item hover-float" onclick="switchTab('mixtape')" data-tip="Play track">
+            <div class="tape-num">10</div>
+            <div class="tape-bar"></div>
+            <div class="tape-info">
+              <div class="tape-track">How Soon Is Now?</div>
+              <div class="tape-artist">The Smiths</div>
+            </div>
+            <div class="tape-duration">6:44</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTACT TAB -->
+      <section id="tab-contact" class="tab-panel">
+        <div class="section-head">
+          <h2>CONTACT // FIND ME</h2>
+          <div class="line"></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:12px;">
+          <p style="font-family:var(--font-body); font-size:14px; color:var(--text-muted); line-height:1.75; font-style:italic;">
+            I'm slow to respond and selective about what I read. If it's about the work, I'm interested.
+            If it's collaborative, probably also yes. If you just want to tell me something felt right,
+            I like that too. Email is best. Everything else is occasional.
+          </p>
+        </div>
+
+        <div class="contact-layout">
+          <div class="contact-field hover-float">
+            <label>EMAIL // PRIMARY</label>
+            <a href="#contact">dissolve @ protonmail.com</a>
+            <p>For anything real. Response time: slow but certain.</p>
+          </div>
+          <div class="contact-field hover-float">
+            <label>NEOCITIES // PROFILE</label>
+            <a href="#about" onclick="switchTab('about')">neocities.org/dissolve</a>
+            <p>Site profile, follow links, and ring membership.</p>
+          </div>
+          <div class="contact-field hover-float">
+            <label>TUMBLR // ARCHIVE</label>
+            <a href="#art" onclick="switchTab('art')">dissolve-signal.tumblr.com</a>
+            <p>Art reblogs and the older visual archive.</p>
+          </div>
+          <div class="contact-field hover-float">
+            <label>LAST.FM // LISTENING</label>
+            <a href="#mixtape" onclick="switchTab('mixtape')">last.fm/user/dissolveexe</a>
+            <p>Real-time listening history and taste archaeology.</p>
+          </div>
+          <div class="contact-field span-2 hover-float">
+            <label>GUESTBOOK // LEAVE A TRACE</label>
+            <a href="#contact">Sign the guestbook</a>
+            <p>The old-web tradition. Leave a name, a thought, or a frequency. I read every entry.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="sidebar-right">
+
+      <!-- RECENT POSTS -->
+      <div class="panel">
+        <div class="panel-title">RECENT POSTS</div>
+        <div class="recent-list">
+          <div class="recent-item">
+            <a href="#blog" onclick="switchTab('blog')">the color of noise at 3am</a>
+            <div class="rdate">2025.04.11</div>
+          </div>
+          <div class="recent-item">
+            <a href="#blog" onclick="switchTab('blog')">working with limitations</a>
+            <div class="rdate">2025.03.28</div>
+          </div>
+          <div class="recent-item">
+            <a href="#blog" onclick="switchTab('blog')">music that sounds like ending</a>
+            <div class="rdate">2025.03.02</div>
+          </div>
+          <div class="recent-item">
+            <a href="#blog" onclick="switchTab('blog')">seven observations on fluorescent light</a>
+            <div class="rdate">2025.02.18</div>
+          </div>
+          <div class="recent-item">
+            <a href="#blog" onclick="switchTab('blog')">how i keep rebuilding this site</a>
+            <div class="rdate">2025.01.30</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CURRENTLY -->
+      <div class="panel">
+        <div class="panel-title">CURRENTLY</div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="border-left:2px solid var(--accent-lavender);padding-left:8px;">
+            <div style="font-family:var(--font-display);font-size:5.5px;color:var(--text-dim);letter-spacing:1px;margin-bottom:3px;">READING</div>
+            <div style="font-family:var(--font-mono);font-size:14px;color:var(--text-muted);">The Rings of Saturn<br><span style="color:var(--text-dim);font-size:12px;">W.G. Sebald</span></div>
+          </div>
+          <div style="border-left:2px solid var(--accent-peach);padding-left:8px;">
+            <div style="font-family:var(--font-display);font-size:5.5px;color:var(--text-dim);letter-spacing:1px;margin-bottom:3px;">WATCHING</div>
+            <div style="font-family:var(--font-mono);font-size:14px;color:var(--text-muted);">Twin Peaks (again)<br><span style="color:var(--text-dim);font-size:12px;">Lynch</span></div>
+          </div>
+          <div style="border-left:2px solid var(--accent-mint);padding-left:8px;">
+            <div style="font-family:var(--font-display);font-size:5.5px;color:var(--text-dim);letter-spacing:1px;margin-bottom:3px;">MAKING</div>
+            <div style="font-family:var(--font-mono);font-size:14px;color:var(--text-muted);">a zine<br><span style="color:var(--text-dim);font-size:12px;">about static</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAG CLOUD -->
+      <div class="panel">
+        <div class="panel-title">TAGS</div>
+        <div class="tag-cloud">
+          <a href="#blog" onclick="switchTab('blog')" class="tag">essay</a>
+          <a href="#blog" onclick="switchTab('blog')" class="tag">sound</a>
+          <a href="#art" onclick="switchTab('art')" class="tag">color</a>
+          <a href="#blog" onclick="switchTab('blog')" class="tag">fragment</a>
+          <a href="#mixtape" onclick="switchTab('mixtape')" class="tag">downtempo</a>
+          <a href="#art" onclick="switchTab('art')" class="tag">generative</a>
+          <a href="#blog" onclick="switchTab('blog')" class="tag">process</a>
+          <a href="#about" onclick="switchTab('about')" class="tag">web</a>
+          <a href="#blog" onclick="switchTab('blog')" class="tag">insomnia</a>
+          <a href="#art" onclick="switchTab('art')" class="tag">ink</a>
+          <a href="#mixtape" onclick="switchTab('mixtape')" class="tag">music</a>
+          <a href="#art" onclick="switchTab('art')" class="tag">digital</a>
+        </div>
+      </div>
+
+      <!-- SECOND MARQUEE (vertical ticker) -->
+      <div class="panel" style="overflow:hidden;height:120px;">
+        <div class="panel-title">LATEST NOTES</div>
+        <div style="overflow:hidden;height:80px;position:relative;">
+          <div style="animation:marquee-v 14s linear infinite;display:flex;flex-direction:column;gap:8px;">
+            <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);">"the grid is always moving"</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);">"signal found at last"</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);">"three colors is enough"</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);">"stay slow. stay clear."</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);">"the grid is always moving"</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);">"signal found at last"</div>
+            <div style="font-family:var(--font-mono);font-size:13px;color:var(--text-muted);">"three colors is enough"</div>
+          </div>
+        </div>
+      </div>
+      <style>
+        @keyframes marquee-v {
+          from { transform: translateY(0); }
+          to { transform: translateY(-50%); }
+        }
+      </style>
+
+    </aside>
+  </div>
+
+  <!-- FOOTER -->
+  <footer id="site-footer">
+    <div class="footer-text">
+      DISSOLVE.EXE // BUILT BY HAND // NO TRACKERS // NO ADS<br>
+      <a href="#home" onclick="switchTab('home')">HOME</a> &nbsp;&middot;&nbsp;
+      <a href="#about" onclick="switchTab('about')">ABOUT</a> &nbsp;&middot;&nbsp;
+      <a href="#blog" onclick="switchTab('blog')">BLOG</a> &nbsp;&middot;&nbsp;
+      <a href="#art" onclick="switchTab('art')">ART</a> &nbsp;&middot;&nbsp;
+      <a href="#contact" onclick="switchTab('contact')">CONTACT</a><br>
+      &copy; 2023&ndash;2025 // SIGNAL ALWAYS ONGOING
+    </div>
+  </footer>
+
+</div><!-- /wrapper -->
+
+<script>
+// =============================================
+// TAB SWITCHING
+// =============================================
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const panel = document.getElementById('tab-' + name);
+  if (panel) panel.classList.add('active');
+  const btns = document.querySelectorAll('.tab-btn');
+  btns.forEach(b => {
+    if (b.textContent.trim().toLowerCase() === name) b.classList.add('active');
+  });
+  window.scrollTo({ top: document.getElementById('main').offsetTop - 20, behavior: 'smooth' });
+}
+
+// =============================================
+// VISIT COUNTER ANIMATION
+// =============================================
+const target = 7432;
+let current = 0;
+const el = document.getElementById('visit-count');
+const step = Math.ceil(target / 60);
+const timer = setInterval(() => {
+  current = Math.min(current + step, target);
+  el.textContent = String(current).padStart(6, '0');
+  if (current >= target) clearInterval(timer);
+}, 30);
+
+// =============================================
+// THREE.JS BACKGROUND — RETROWAVE GRID + STARS
+// =============================================
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setClearColor(0x08060f, 1);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+  camera.position.set(0, 3, 0);
+  camera.lookAt(0, 0, -20);
+
+  // --- GRID ---
+  const GRID_SIZE = 60;
+  const GRID_DIV = 20;
+  const gridGeo = new THREE.BufferGeometry();
+  const gridVerts = [];
+  const gridColors = [];
+
+  const lavender = new THREE.Color(0x3d2860);
+  const hot = new THREE.Color(0x7a1a3a);
+  const fade = new THREE.Color(0x0d0820);
+
+  for (let i = 0; i <= GRID_DIV; i++) {
+    const t = i / GRID_DIV;
+    const x = (t - 0.5) * GRID_SIZE;
+    // longitudinal lines
+    gridVerts.push(x, 0, 0);
+    gridVerts.push(x, 0, -GRID_SIZE);
+    const cNear = hot.clone().lerp(lavender, t);
+    const cFar = fade.clone();
+    gridColors.push(cNear.r, cNear.g, cNear.b);
+    gridColors.push(cFar.r, cFar.g, cFar.b);
+  }
+  for (let i = 0; i <= GRID_DIV * 2; i++) {
+    const t = i / (GRID_DIV * 2);
+    const z = -t * GRID_SIZE;
+    gridVerts.push(-GRID_SIZE / 2, 0, z);
+    gridVerts.push( GRID_SIZE / 2, 0, z);
+    const c = lavender.clone().lerp(fade, t);
+    gridColors.push(c.r, c.g, c.b);
+    gridColors.push(c.r, c.g, c.b);
+  }
+
+  gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridVerts, 3));
+  gridGeo.setAttribute('color', new THREE.Float32BufferAttribute(gridColors, 3));
+  const gridMat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5 });
+  const grid = new THREE.LineSegments(gridGeo, gridMat);
+  scene.add(grid);
+
+  // --- SUN / HORIZON GLOW ---
+  const sunGeo = new THREE.CircleGeometry(6, 64);
+  const sunMat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: { time: { value: 0 } },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      uniform float time;
+      void main() {
+        float d = distance(vUv, vec2(0.5));
+        vec3 col1 = vec3(0.8, 0.45, 0.65);
+        vec3 col2 = vec3(0.5, 0.25, 0.7);
+        vec3 col3 = vec3(0.08, 0.04, 0.12);
+        float t = smoothstep(0.0, 0.5, d);
+        vec3 col = mix(mix(col1, col2, smoothstep(0.0, 0.3, d)), col3, t);
+        float alpha = 1.0 - smoothstep(0.3, 0.5, d);
+        // scan lines across sun
+        float scan = step(0.5, fract((vUv.y - 0.5) * 12.0 + 0.5));
+        alpha *= mix(1.0, scan * 0.6 + 0.4, smoothstep(0.0, 0.4, d));
+        gl_FragColor = vec4(col, alpha * 0.85);
+      }
+    `
+  });
+  const sun = new THREE.Mesh(sunGeo, sunMat);
+  sun.position.set(0, 2.5, -28);
+  sun.rotation.x = 0.08;
+  scene.add(sun);
+
+  // --- STAR PARTICLES ---
+  const STAR_COUNT = 280;
+  const starPositions = [];
+  for (let i = 0; i < STAR_COUNT; i++) {
+    starPositions.push(
+      (Math.random() - 0.5) * 120,
+      Math.random() * 18 + 0.5,
+      -Math.random() * 80 - 2
+    );
+  }
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+  const starMat = new THREE.PointsMaterial({
+    color: 0xd8c8f8,
+    size: 0.12,
+    transparent: true,
+    opacity: 0.65,
+    sizeAttenuation: true
+  });
+  const stars = new THREE.Points(starGeo, starMat);
+  scene.add(stars);
+
+  // --- FLOATING PARTICLES ---
+  const FLOAT_COUNT = 55;
+  const floatPos = [];
+  const floatSpeeds = [];
+  for (let i = 0; i < FLOAT_COUNT; i++) {
+    floatPos.push(
+      (Math.random() - 0.5) * 40,
+      Math.random() * 10,
+      -Math.random() * 30 - 1
+    );
+    floatSpeeds.push(Math.random() * 0.003 + 0.001);
+  }
+  const floatGeo = new THREE.BufferGeometry();
+  floatGeo.setAttribute('position', new THREE.Float32BufferAttribute(floatPos, 3));
+  const floatMat = new THREE.PointsMaterial({
+    color: 0xff6b9d,
+    size: 0.06,
+    transparent: true,
+    opacity: 0.4,
+    sizeAttenuation: true
+  });
+  const floats = new THREE.Points(floatGeo, floatMat);
+  scene.add(floats);
+
+  // Resize
+  function onResize() {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', onResize);
+  onResize();
+
+  let t = 0;
+  const GRID_SPEED = 0.012;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.016;
+
+    // Grid scroll
+    grid.position.z = (t * GRID_SPEED * GRID_SIZE) % (GRID_SIZE / GRID_DIV);
+
+    // Star twinkle
+    starMat.opacity = 0.5 + Math.sin(t * 0.5) * 0.15;
+
+    // Float particles drift
+    const fp = floatGeo.attributes.position.array;
+    for (let i = 0; i < FLOAT_COUNT; i++) {
+      fp[i * 3 + 1] += floatSpeeds[i];
+      if (fp[i * 3 + 1] > 12) fp[i * 3 + 1] = 0;
+    }
+    floatGeo.attributes.position.needsUpdate = true;
+
+    // Camera gentle sway
+    camera.position.x = Math.sin(t * 0.1) * 0.4;
+    camera.position.y = 3 + Math.sin(t * 0.07) * 0.15;
+
+    sunMat.uniforms.time.value = t;
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+
+// =============================================
+// HEADER DIVIDER — PARTICLE WAVE
+// =============================================
+(function() {
+  const container = document.getElementById('header-divider');
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+  renderer.setSize(w, h);
+  renderer.setClearColor(0x000000, 0);
+  container.insertBefore(renderer.domElement, container.firstChild);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-w/2, w/2, h/2, -h/2, 0.1, 100);
+  camera.position.z = 10;
+
+  const COUNT = 90;
+  const positions = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.PointsMaterial({ vertexColors: true, size: 3, transparent: true, opacity: 0.75, sizeAttenuation: false });
+  scene.add(new THREE.Points(geo, mat));
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.03;
+    for (let i = 0; i < COUNT; i++) {
+      const x = (i / COUNT) * w - w / 2;
+      const y = Math.sin(i * 0.25 + t) * (h * 0.28) + Math.sin(i * 0.1 + t * 0.5) * (h * 0.1);
+      positions[i*3] = x;
+      positions[i*3+1] = y;
+      positions[i*3+2] = 0;
+      const hue = (i / COUNT + t * 0.02) % 1;
+      const c = new THREE.Color().setHSL(0.73 + hue * 0.18, 0.7, 0.65);
+      colors[i*3] = c.r; colors[i*3+1] = c.g; colors[i*3+2] = c.b;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.color.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    const nw = container.clientWidth;
+    renderer.setSize(nw, h);
+    camera.left = -nw/2; camera.right = nw/2;
+    camera.updateProjectionMatrix();
+  });
+})();
+
+// =============================================
+// BODY DIVIDER — SPARK BURST
+// =============================================
+(function() {
+  const container = document.getElementById('body-divider');
+  if (!container) return;
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+
+  const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
+  renderer.setSize(w, h);
+  renderer.setClearColor(0x000000, 0);
+  container.insertBefore(renderer.domElement, container.firstChild);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-w/2, w/2, h/2, -h/2, 0.1, 100);
+  camera.position.z = 10;
+
+  const COUNT = 140;
+  const positions = new Float32Array(COUNT * 3);
+  const colors = new Float32Array(COUNT * 3);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const mat = new THREE.PointsMaterial({ vertexColors: true, size: 2.5, transparent: true, opacity: 0.6, sizeAttenuation: false });
+  scene.add(new THREE.Points(geo, mat));
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.018;
+    for (let i = 0; i < COUNT; i++) {
+      const band = (i % 7) / 7;
+      const x = ((i / COUNT) * w - w / 2) * 1.02;
+      const baseY = (band - 0.5) * h * 0.55;
+      const y = baseY + Math.sin(i * 0.4 + t * 1.2 + band * 3.0) * 8;
+      positions[i*3] = x; positions[i*3+1] = y; positions[i*3+2] = 0;
+      const palette = [
+        [0.72, 0.5, 0.72],
+        [0.95, 0.6, 0.7],
+        [0.55, 0.45, 0.68],
+        [0.12, 0.6, 0.72],
+      ];
+      const p = palette[i % 4];
+      const c = new THREE.Color().setHSL(p[0], p[1], p[2] + Math.sin(t + i) * 0.1);
+      colors[i*3] = c.r; colors[i*3+1] = c.g; colors[i*3+2] = c.b;
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.color.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    const nw = container.clientWidth;
+    renderer.setSize(nw, h);
+    camera.left = -nw/2; camera.right = nw/2;
+    camera.updateProjectionMatrix();
+  });
+})();
+</script>
+</body>
+</html>
